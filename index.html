@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Personas</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+    <!-- Barra Superior Limpia -->
+    <header class="topbar">
+        <div class="container topbar-content">
+            <h1>Registro de Personas</h1>
+            <span id="record-count" class="badge">3 registros</span>
+        </div>
+    </header>
+
+    <main class="container main-content">
+
+        <!-- Formulario Superior -->
+        <section class="card">
+            <div class="card-header">
+                <h2 id="form-title" class="section-title">Nuevo Registro</h2>
+                <span id="form-feedback" class="feedback hidden"></span>
+            </div>
+
+            <form id="persona-form" class="form-grid">
+                <div class="form-group">
+                    <label for="codigo">Código *</label>
+                    <input type="number" id="codigo" name="codigo" required min="1" class="input-key">
+                </div>
+
+                <div class="form-group span-2">
+                    <label for="nombre">Nombre *</label>
+                    <input type="text" id="nombre" name="nombre" required placeholder="Nombre completo">
+                </div>
+
+                <div class="form-group">
+                    <label for="edad">Edad</label>
+                    <input type="number" id="edad" name="edad" min="0" max="120" placeholder="Ej. 30">
+                </div>
+
+                <div class="form-group">
+                    <label for="CIUDAD">Ciudad</label>
+                    <input type="text" id="CIUDAD" name="CIUDAD" placeholder="Ej. Babahoyo">
+                </div>
+
+                <div class="form-group">
+                    <label for="TELEFONO">Teléfono</label>
+                    <input type="text" id="TELEFONO" name="TELEFONO" placeholder="0999999999">
+                </div>
+
+                <div class="form-group">
+                    <label for="SEXO">Sexo</label>
+                    <select id="SEXO" name="SEXO">
+                        <option value="">Seleccionar...</option>
+                        <option value="M">M</option>
+                        <option value="F">F</option>
+                        <option value="Otro">Otro</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="EMAIL">Email</label>
+                    <input type="email" id="EMAIL" name="EMAIL" placeholder="correo@ejemplo.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="FECHANAC">Fecha Nac.</label>
+                    <input type="date" id="FECHANAC" name="FECHANAC">
+                </div>
+
+                <div class="form-group">
+                    <label for="SALARIO">Salario</label>
+                    <input type="number" id="SALARIO" name="SALARIO" step="0.01" min="0" placeholder="0.00">
+                </div>
+
+                <div class="form-group span-3">
+                    <label for="PROFESION">Profesión</label>
+                    <input type="text" id="PROFESION" name="PROFESION" placeholder="Ej. Ingeniero en Sistemas">
+                </div>
+
+                <div class="form-actions span-2">
+                    <button type="button" id="btn-cancel" class="btn btn-secondary hidden">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btn-submit" class="btn btn-primary">
+                        Guardar Registro
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Tabla Inferior -->
+        <section class="card table-card">
+            <div class="table-toolbar">
+                <h2 class="section-title">Listado de Registros</h2>
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="Buscar por código o nombre...">
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="header-key">123 🔑 codigo</th>
+                            <th class="header-blue">A-Z nombre</th>
+                            <th class="header-blue">123 edad</th>
+                            <th class="header-blue">CIUDAD</th>
+                            <th class="header-blue">TELEFONO</th>
+                            <th class="header-blue">SEXO</th>
+                            <th class="header-blue">EMAIL</th>
+                            <th class="header-blue">FECHANAC</th>
+                            <th class="header-blue">SALARIO</th>
+                            <th class="header-blue">PROFESION</th>
+                            <th class="header-key text-center">ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody id="personas-tbody">
+                        <!-- Filas generadas dinámicamente por la Vista MVC -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * ==========================================
+         * CAPA MODELO (PersonaModel)
+         * ==========================================
+         */
+        class PersonaModel {
+            constructor() {
+                this.storageKey = 'mvc_personas_data_v1';
+                this.defaultData = [
+                    {
+                        codigo: 1,
+                        nombre: 'ramon',
+                        edad: 34,
+                        CIUDAD: '',
+                        TELEFONO: '',
+                        SEXO: '',
+                        EMAIL: '',
+                        FECHANAC: '',
+                        SALARIO: '',
+                        PROFESION: ''
+                    },
+                    {
+                        codigo: 2,
+                        nombre: 'Rosita Oleira Souza',
+                        edad: 22,
+                        CIUDAD: '',
+                        TELEFONO: '',
+                        SEXO: '',
+                        EMAIL: '',
+                        FECHANAC: '',
+                        SALARIO: '',
+                        PROFESION: ''
+                    },
+                    {
+                        codigo: 3,
+                        nombre: 'ROXANA ELZABETH RODRIGUEZ ALVARADO',
+                        edad: 45,
+                        CIUDAD: '',
+                        TELEFONO: '',
+                        SEXO: '',
+                        EMAIL: '',
+                        FECHANAC: '',
+                        SALARIO: '',
+                        PROFESION: ''
+                    }
+                ];
+                this.personas = this._load();
+                this.onDataChanged = null;
+            }
+
+            _load() {
+                try {
+                    const raw = localStorage.getItem(this.storageKey);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) return parsed;
+                    }
+                } catch (e) {
+                    console.error('Error leyendo localStorage:', e);
+                }
+                return [...this.defaultData];
+            }
+
+            _commit() {
+                this.personas.sort((a, b) => Number(a.codigo) - Number(b.codigo));
+                localStorage.setItem(this.storageKey, JSON.stringify(this.personas));
+                if (typeof this.onDataChanged === 'function') {
+                    this.onDataChanged(this.personas);
+                }
+            }
+
+            bindDataChanged(callback) {
+                this.onDataChanged = callback;
+            }
+
+            getAll(filterText = '') {
+                const term = filterText.trim().toLowerCase();
+                if (!term) return [...this.personas];
+                return this.personas.filter(p =>
+                    String(p.codigo).includes(term) ||
+                    (p.nombre && p.nombre.toLowerCase().includes(term))
+                );
+            }
+
+            getByCodigo(codigo) {
+                return this.personas.find(p => Number(p.codigo) === Number(codigo)) || null;
+            }
+
+            getNextCodigo() {
+                if (this.personas.length === 0) return 1;
+                const max = Math.max(...this.personas.map(p => Number(p.codigo) || 0));
+                return max + 1;
+            }
+
+            add(persona) {
+                const cod = Number(persona.codigo);
+                if (!cod || cod <= 0) {
+                    throw new Error('El código debe ser un número mayor a 0.');
+                }
+                if (!persona.nombre || !persona.nombre.trim()) {
+                    throw new Error('El campo nombre es obligatorio.');
+                }
+                if (this.getByCodigo(cod)) {
+                    throw new Error(`El código ${cod} ya existe.`);
+                }
+
+                this.personas.push({
+                    codigo: cod,
+                    nombre: persona.nombre.trim(),
+                    edad: persona.edad !== '' ? Number(persona.edad) : '',
+                    CIUDAD: (persona.CIUDAD || '').trim(),
+                    TELEFONO: (persona.TELEFONO || '').trim(),
+                    SEXO: persona.SEXO || '',
+                    EMAIL: (persona.EMAIL || '').trim(),
+                    FECHANAC: persona.FECHANAC || '',
+                    SALARIO: persona.SALARIO !== '' ? Number(persona.SALARIO) : '',
+                    PROFESION: (persona.PROFESION || '').trim()
+                });
+                this._commit();
+            }
+
+            update(codigo, updatedData) {
+                const index = this.personas.findIndex(p => Number(p.codigo) === Number(codigo));
+                if (index === -1) {
+                    throw new Error('Registro no encontrado.');
+                }
+                if (!updatedData.nombre || !updatedData.nombre.trim()) {
+                    throw new Error('El campo nombre es obligatorio.');
+                }
+
+                this.personas[index] = {
+                    ...this.personas[index],
+                    nombre: updatedData.nombre.trim(),
+                    edad: updatedData.edad !== '' ? Number(updatedData.edad) : '',
+                    CIUDAD: (updatedData.CIUDAD || '').trim(),
+                    TELEFONO: (updatedData.TELEFONO || '').trim(),
+                    SEXO: updatedData.SEXO || '',
+                    EMAIL: (updatedData.EMAIL || '').trim(),
+                    FECHANAC: updatedData.FECHANAC || '',
+                    SALARIO: updatedData.SALARIO !== '' ? Number(updatedData.SALARIO) : '',
+                    PROFESION: (updatedData.PROFESION || '').trim()
+                };
+                this._commit();
+            }
+
+            delete(codigo) {
+                this.personas = this.personas.filter(p => Number(p.codigo) !== Number(codigo));
+                this._commit();
+            }
+        }
+
+        /**
+         * ==========================================
+         * CAPA VISTA (PersonaView)
+         * ==========================================
+         */
+        class PersonaView {
+            constructor() {
+                this.form = document.getElementById('persona-form');
+                this.formTitle = document.getElementById('form-title');
+                this.feedback = document.getElementById('form-feedback');
+                this.btnSubmit = document.getElementById('btn-submit');
+                this.btnCancel = document.getElementById('btn-cancel');
+                this.tbody = document.getElementById('personas-tbody');
+                this.searchInput = document.getElementById('search-input');
+                this.recordCount = document.getElementById('record-count');
+
+                this.fields = [
+                    'codigo', 'nombre', 'edad', 'CIUDAD', 'TELEFONO',
+                    'SEXO', 'EMAIL', 'FECHANAC', 'SALARIO', 'PROFESION'
+                ];
+                this.isEditing = false;
+            }
+
+            getFormData() {
+                const data = {};
+                this.fields.forEach(field => {
+                    const el = document.getElementById(field);
+                    data[field] = el ? el.value : '';
+                });
+                return data;
+            }
+
+            setFormForCreate(nextCodigo) {
+                this.isEditing = false;
+                this.form.reset();
+                const codInput = document.getElementById('codigo');
+                codInput.value = nextCodigo;
+                codInput.readOnly = false;
+                codInput.classList.remove('input-readonly');
+                codInput.classList.add('input-key');
+
+                this.formTitle.textContent = 'Nuevo Registro';
+                this.btnSubmit.textContent = 'Guardar Registro';
+                this.btnCancel.classList.add('hidden');
+            }
+
+            setFormForEdit(persona) {
+                this.isEditing = true;
+                this.fields.forEach(field => {
+                    const el = document.getElementById(field);
+                    if (el) el.value = persona[field] !== undefined && persona[field] !== null ? persona[field] : '';
+                });
+
+                const codInput = document.getElementById('codigo');
+                codInput.readOnly = true;
+                codInput.classList.remove('input-key');
+                codInput.classList.add('input-readonly');
+
+                this.formTitle.textContent = `Editando Registro #${persona.codigo}`;
+                this.btnSubmit.textContent = 'Actualizar';
+                this.btnCancel.classList.remove('hidden');
+                this.form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            showMessage(msg, isError = false) {
+                this.feedback.textContent = msg;
+                this.feedback.className = `feedback ${isError ? 'feedback-error' : 'feedback-success'}`;
+                clearTimeout(this._msgTimer);
+                this._msgTimer = setTimeout(() => {
+                    this.feedback.classList.add('hidden');
+                }, 3000);
+            }
+
+            renderTable(personas) {
+                this.recordCount.textContent = `${personas.length} ${personas.length === 1 ? 'registro' : 'registros'}`;
+
+                if (personas.length === 0) {
+                    this.tbody.innerHTML = `
+                        <tr>
+                            <td colspan="11" class="empty-row">
+                                No hay registros para mostrar.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                this.tbody.innerHTML = personas.map(p => {
+                    const salarioFmt = p.SALARIO !== '' && p.SALARIO !== null
+                        ? `$${Number(p.SALARIO).toFixed(2)}`
+                        : '';
+
+                    return `
+                        <tr>
+                            <td class="cell-code">${this._escape(p.codigo)}</td>
+                            <td class="cell-name">${this._escape(p.nombre)}</td>
+                            <td class="cell-age">${this._escape(p.edad)}</td>
+                            <td>${this._escape(p.CIUDAD)}</td>
+                            <td>${this._escape(p.TELEFONO)}</td>
+                            <td class="text-center">${this._escape(p.SEXO)}</td>
+                            <td>${this._escape(p.EMAIL)}</td>
+                            <td class="nowrap">${this._escape(p.FECHANAC)}</td>
+                            <td class="text-right">${this._escape(salarioFmt)}</td>
+                            <td>${this._escape(p.PROFESION)}</td>
+                            <td class="text-center nowrap">
+                                <button type="button" data-action="edit" data-codigo="${p.codigo}" class="action-btn action-edit">
+                                    Editar
+                                </button>
+                                <button type="button" data-action="delete" data-codigo="${p.codigo}" class="action-btn action-delete">
+                                    Eliminar
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            _escape(val) {
+                if (val === null || val === undefined) return '';
+                return String(val)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            bindSubmit(handler) {
+                this.form.addEventListener('submit', e => {
+                    e.preventDefault();
+                    handler(this.getFormData(), this.isEditing);
+                });
+            }
+
+            bindCancel(handler) {
+                this.btnCancel.addEventListener('click', () => handler());
+            }
+
+            bindSearch(handler) {
+                this.searchInput.addEventListener('input', e => handler(e.target.value));
+            }
+
+            bindTableActions(onEdit, onDelete) {
+                this.tbody.addEventListener('click', e => {
+                    const btn = e.target.closest('button[data-action]');
+                    if (!btn) return;
+                    const action = btn.dataset.action;
+                    const codigo = Number(btn.dataset.codigo);
+                    if (action === 'edit') onEdit(codigo);
+                    if (action === 'delete') onDelete(codigo);
+                });
+            }
+        }
+
+        /**
+         * ==========================================
+         * CAPA CONTROLADOR (PersonaController)
+         * ==========================================
+         */
+        class PersonaController {
+            constructor(model, view) {
+                this.model = model;
+                this.view = view;
+                this.currentFilter = '';
+
+                this.model.bindDataChanged(() => this.refresh());
+                this.view.bindSubmit((data, isEditing) => this.handleSave(data, isEditing));
+                this.view.bindCancel(() => this.handleCancel());
+                this.view.bindSearch(term => this.handleSearch(term));
+                this.view.bindTableActions(
+                    codigo => this.handleEdit(codigo),
+                    codigo => this.handleDelete(codigo)
+                );
+
+                this.view.setFormForCreate(this.model.getNextCodigo());
+                this.refresh();
+            }
+
+            refresh() {
+                const list = this.model.getAll(this.currentFilter);
+                this.view.renderTable(list);
+            }
+
+            handleSave(data, isEditing) {
+                try {
+                    if (isEditing) {
+                        this.model.update(data.codigo, data);
+                        this.view.showMessage('Registro actualizado.');
+                    } else {
+                        this.model.add(data);
+                        this.view.showMessage('Registro guardado.');
+                    }
+                    this.view.setFormForCreate(this.model.getNextCodigo());
+                } catch (err) {
+                    this.view.showMessage(err.message, true);
+                }
+            }
+
+            handleEdit(codigo) {
+                const persona = this.model.getByCodigo(codigo);
+                if (persona) {
+                    this.view.setFormForEdit(persona);
+                }
+            }
+
+            handleCancel() {
+                this.view.setFormForCreate(this.model.getNextCodigo());
+            }
+
+            handleDelete(codigo) {
+                if (confirm(`¿Eliminar el registro con código ${codigo}?`)) {
+                    this.model.delete(codigo);
+                    if (this.view.isEditing && Number(document.getElementById('codigo').value) === codigo) {
+                        this.view.setFormForCreate(this.model.getNextCodigo());
+                    } else if (!this.view.isEditing) {
+                        this.view.setFormForCreate(this.model.getNextCodigo());
+                    }
+                    this.view.showMessage('Registro eliminado.');
+                }
+            }
+
+            handleSearch(term) {
+                this.currentFilter = term;
+                this.refresh();
+            }
+        }
+
+        // Inicialización de la aplicación MVC
+        document.addEventListener('DOMContentLoaded', () => {
+            new PersonaController(new PersonaModel(), new PersonaView());
+        });
+    </script>
+</body>
+</html>
